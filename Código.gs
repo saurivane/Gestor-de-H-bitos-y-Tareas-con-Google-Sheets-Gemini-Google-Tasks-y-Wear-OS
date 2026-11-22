@@ -367,7 +367,7 @@ function ejecutarAccion(orden, opciones) {
         }
       }
 
-      // Si es un Hábito y el día de hoy le aplica según su frecuencia (o se pidió explícitamente para hoy), lo insertamos en Registro_Diario
+      // Si es un Hábito o Tarea, lo insertamos en Registro_Diario para hoy (nunca en Plantillas_Habitos automáticamente)
       const aplicaHoy = tipo === 'Tarea' || correspondeFrecuenciaHoy_(frecuencia, new Date().getDay()) || orden.forzarHoy === true;
       if (!existeHoy && aplicaHoy) {
         filaAfectada = insertarEnPrimeraFilaLibre_(sheet, [hoyStr, tipo, nombre, categoria, 'Pendiente', ''], 3);
@@ -376,15 +376,7 @@ function ejecutarAccion(orden, opciones) {
         }
       }
 
-      if (tipo === 'Hábito' && guardarEnPlantilla && sheetPlantillas) {
-        asegurarEnPlantillasHabitos_(sheetPlantillas, nombre, categoria, frecuencia, horaMomento);
-      }
-
-      mensaje = tipo === 'Hábito'
-        ? (aplicaHoy
-            ? `📌 Hábito "${nombre}" guardado en Plantillas (${frecuencia}) y añadido a hoy.`
-            : `📌 Hábito "${nombre}" guardado en Plantillas (${frecuencia}). Se volcará en los días correspondientes.`)
-        : `📌 Tarea "${nombre}" (${categoria}) añadida para hoy.`;
+      mensaje = `📌 ${tipo} "${nombre}" (${categoria}) añadida para hoy.`;
     }
 
     else if (accion === 'EDITAR_HOY') {
@@ -482,20 +474,7 @@ function gestionarPlantillaHabito(operacion) {
     let mensaje = '';
 
     if (modo === 'CREAR_PLANTILLA') {
-      if (!nombre) throw new Error('El nombre del hábito no puede estar vacío.');
-      asegurarEnPlantillasHabitos_(sheetPlantillas, nombre, categoria, frecuencia, horaMomento);
-      if (activo && correspondeFrecuenciaHoy_(frecuencia, new Date().getDay())) {
-        ejecutarAccion({
-          accion: 'CREAR',
-          tipo: 'Hábito',
-          nombre: nombre,
-          categoria: categoria,
-          frecuencia: frecuencia,
-          guardarEnPlantilla: false,
-          forzarHoy: true
-        });
-      }
-      mensaje = `✅ Hábito "${nombre}" creado en el catálogo (${frecuencia}).`;
+      throw new Error('La creación de nuevos hábitos en Plantillas_Habitos solo está permitida manualmente desde Google Sheets.');
     }
 
     else if (modo === 'EDITAR_PLANTILLA') {
@@ -2430,8 +2409,8 @@ function obtenerHtmlApp_() {
       <div class="form-group" id="groupTipo">
         <label>Tipo de registro</label>
         <select class="form-control" id="formTipo" onchange="actualizarVisibilidadFrecuencia()">
-          <option value="Tarea">📌 Tarea puntual (solo para hoy)</option>
-          <option value="Hábito">🔄 Hábito recurrente (guardar en plantilla)</option>
+          <option value="Tarea">📌 Tarea puntual (para hoy)</option>
+          <option value="Hábito">🔄 Hábito puntual (solo hoy)</option>
         </select>
       </div>
 
@@ -2919,7 +2898,7 @@ function obtenerHtmlApp_() {
             categoria: categoria,
             frecuencia: frecuencia,
             horaMomento: horaMomento,
-            guardarEnPlantilla: (tipo === 'Hábito'),
+            guardarEnPlantilla: false,
             forzarHoy: true
           });
       } else if (modo === 'EDITAR_HOY') {
