@@ -17,7 +17,7 @@ const CONFIG = {
   },
   CATEGORIAS: ['Salud', 'Estudio', 'Hogar', 'Mantenimiento', 'Finanzas', 'Trabajo'],
   FRECUENCIAS: ['Diaria', 'L-V', 'Fin de semana', 'Semanal'],
-  ESTADOS: ['Pendiente', 'Completado'],
+  ESTADOS: ['Pendiente', 'Completado', 'No completado'],
   TASKS_LIST_NAME: 'Hábitos',
   GEMINI_MODELS: [
     'gemini-3.5-flash-lite',
@@ -704,6 +704,18 @@ function sincronizarBuzonGoogleTasks() {
           }
         }
       } else {
+        // Si está en la lista principal "Hábitos" sin prefijo de asistente y su fecha due es de un día anterior a hoy,
+        // es un hábito caducado de ayer que no se completó: lo limpiamos de Tasks sin recrearlo hoy.
+        const fechaDueStr = t.due ? String(t.due).substring(0, 10) : '';
+        if (infoLista.esPrincipalHabitos && !tienePrefijoAsistente && fechaDueStr && fechaDueStr < hoyStr) {
+          try {
+            Tasks.Tasks.remove(infoLista.id, t.id);
+          } catch (eRemove) {
+            Logger.log(`Aviso: No se pudo limpiar hábito caducado ${infoLista.title} (${t.id}): ${eRemove.message}`);
+          }
+          continue;
+        }
+
         try {
           const textoParaGemini = estaCompletadaEnTasks ? `Completado: ${titulo}` : titulo;
           const orden = procesarOrdenGemini(textoParaGemini);
@@ -806,6 +818,12 @@ function generarHabitosDelDia() {
 
       if (fechaFila === hoyStr && nombreFilaNorm) {
         existentesHoy.add(nombreFilaNorm);
+      }
+
+      // Si es un Hábito de un día anterior que quedó Pendiente, lo marcamos como "No completado"
+      if (fechaFila && fechaFila < hoyStr && tipoFila === 'Hábito' && estadoFila === 'pendiente') {
+        sheetRegistro.getRange(i + 1, 5).setValue('No completado');
+        continue;
       }
 
       // Si es una Tarea puntual de un día anterior que quedó Pendiente, la arrastramos automáticamente a hoy
