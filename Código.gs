@@ -805,6 +805,13 @@ function generarHabitosDelDia() {
     const diaSemana = hoy.getDay();
 
     const datosRegistro = sheetRegistro.getDataRange().getValues();
+    if (datosRegistro.length > 1) {
+      const ruleEstado = SpreadsheetApp.newDataValidation()
+        .requireValueInList(CONFIG.ESTADOS, true)
+        .setAllowInvalid(true)
+        .build();
+      sheetRegistro.getRange(2, 5, datosRegistro.length - 1, 1).setDataValidation(ruleEstado);
+    }
     const existentesHoy = new Set();
     const tareasPendientesPrevias = [];
 
